@@ -1,0 +1,4 @@
+pyTelegramBotAPI
+Pillow
+qrcode[pil]
+requests
