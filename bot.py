@@ -32,8 +32,8 @@ user_data = {}
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INCOME_FILE = os.path.join(BASE_DIR, "monthly_income.json")
 
-# កំណត់បុងវិក្កយបត្រតែមួយ (បើចង់ប្ដូរទៅ template2.png អាចកែត្រង់នេះបាន)
-DEFAULT_TEMPLATE_FILE = "template.png"
+# ត្រូវនឹងឈ្មោះ template.PNG នៅក្នុង GitHub repo
+DEFAULT_TEMPLATE_FILE = "template.PNG"
 DEFAULT_BRAND_NAME = "The Sal"
 
 KHMER_MONTHS = {
@@ -50,6 +50,41 @@ KHMER_MONTHS = {
     11: "វិច្ឆិកា",
     12: "ធ្នូ",
 }
+
+
+def resolve_template_path(preferred_filename):
+  candidates = [
+      preferred_filename,
+      "template.PNG",
+      "template.png",
+      "TEMPLATE.PNG",
+      "TEMPLATE.png",
+  ]
+  seen = set()
+  for name in candidates:
+    if not name or name in seen:
+      continue
+    seen.add(name)
+    full_path = os.path.join(BASE_DIR, name)
+    if os.path.exists(full_path):
+      return full_path, name
+
+  # ពិនិត្យ fallback បើឈ្មោះស្រដៀងគ្នា (មិនប្រកាន់អក្សរធំ/តូច)
+  target_low = os.path.splitext(preferred_filename)[0].lower()
+  try:
+    for fname in os.listdir(BASE_DIR):
+      stem, ext = os.path.splitext(fname)
+      if stem.lower() == target_low and ext.lower() in (
+          ".png",
+          ".jpg",
+          ".jpeg",
+          ".webp",
+      ):
+        return os.path.join(BASE_DIR, fname), fname
+  except Exception:
+    pass
+
+  return os.path.join(BASE_DIR, preferred_filename), preferred_filename
 
 
 # ==========================================
@@ -752,12 +787,12 @@ def generate_invoice_image(
   output_path = None
 
   try:
-    img_path = os.path.join(BASE_DIR, template_filename)
+    img_path, matched_name = resolve_template_path(template_filename)
 
     if not os.path.exists(img_path):
       bot.send_message(
           chat_id,
-          f"⚠️ រកមិនឃើញរូបភាព {template_filename} ក្នុង Folder ទេ"
+          f"⚠️ រកមិនឃើញរូបភាព {matched_name} ក្នុង Folder ទេ"
           " សូមដាក់បញ្ចូលជាមុនសិន។",
       )
       return
